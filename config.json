@@ -1,0 +1,34 @@
+{
+  "output_dir": "recordings",
+  "default_screen": "primary",
+  "fps": 30,
+  "display": ":1",
+  "system_audio_source": "auto",
+  "mic_source": "auto",
+  "archive_system_volume": 0.8,
+  "archive_mic_volume": 11.0,
+  "transcriber": {
+    "model_size": "base",
+    "device": "cpu",
+    "compute_type": "int8",
+    "language": "en"
+  },
+  "live_transcription": {
+    "chunk_seconds": 5
+  },
+  "translator": {
+    "enabled": true,
+    "backend": "ollama",
+    "model": "gemma4:e2b",
+    "base_url": "http://localhost:11434",
+    "source_lang": "en",
+    "target_lang": "ru",
+    "timeout_seconds": 30
+  },
+  "summary": {
+    "enabled": true,
+    "model": "gemma4:e2b",
+    "language": "ru",
+    "timeout_seconds": 120
+  }
+}
