@@ -1,8 +1,8 @@
 # Meeting AI Copilot
 
-Meeting AI Copilot is a local-first command-line assistant for foreign-language meetings.
+Meeting AI Copilot is a local-first desktop assistant for foreign-language meetings.
 
-It records the meeting, captures clean system audio for speech-to-text, shows live English transcription, optionally translates short transcript chunks into Russian with a local Gemma model through Ollama, and creates a Markdown summary after the meeting.
+It records the meeting, shows live English transcription in a resizable window, optionally translates short transcript chunks into Ukrainian with a local Gemma model through Ollama, and creates a Markdown summary after the meeting.
 
 The project is currently Linux/X11 focused and uses FFmpeg plus PulseAudio/PipeWire-compatible audio sources.
 
@@ -12,22 +12,22 @@ Each recording session is saved into a timestamped directory:
 
 ```text
 recordings/YYYY-MM-DD_HH-MM-SS/
-  meeting.mkv
-  transcription.wav
+  meeting.mp4
+  transcript.md
   summary.md
 ```
 
 Files:
 
-- `meeting.mkv` — screen recording with mixed meeting audio, including system audio and microphone.
-- `transcription.wav` — clean system-audio-only track for speech-to-text debugging and reruns.
-- `summary.md` — post-meeting Markdown summary generated from the final video audio.
+- `meeting.mp4` — compact screen recording with mixed meeting audio, including system audio and microphone.
+- `transcript.md` — post-meeting transcript generated from `meeting.mp4` and saved before summarization.
+- `summary.md` — Ukrainian interview debrief generated through LangChain/Ollama, with questions, answer gists, weak spots, and next-step prep.
 
 Live console output looks like:
 
 ```text
 chunk 3 EN: We need to deprecate the legacy endpoint.
-         RU: Нужно постепенно вывести из использования старый endpoint.
+         UA: Потрібно поступово вивести з використання старий endpoint.
 ```
 
 ## Requirements
@@ -35,7 +35,7 @@ chunk 3 EN: We need to deprecate the legacy endpoint.
 System packages:
 
 ```bash
-sudo apt install ffmpeg pulseaudio-utils
+sudo apt install ffmpeg pulseaudio-utils python3-tk
 ```
 
 Python:
@@ -72,9 +72,9 @@ Important fields:
 - `system_audio_source` — `auto` means the app uses the current default output sink monitor.
 - `mic_source` — `auto` means the app uses the current default input source.
 - `archive_mic_volume` — microphone gain for the archive video mix.
-- `transcriber` — Faster Whisper model/device settings.
-- `translator` — Ollama/Gemma settings for live Russian assist.
-- `summary` — Ollama/Gemma settings for post-meeting `summary.md`.
+- `transcriber` — Faster Whisper model/device/language/VAD settings. Use `small` or larger for Ukrainian.
+- `translator` — Ollama/Gemma settings for live Ukrainian assist.
+- `summary` — Ollama/Gemma settings for post-meeting `summary.md`; default language is Ukrainian (`uk`).
 
 ## Usage
 
@@ -90,10 +90,16 @@ Record a meeting, show live transcription/translation, and generate `summary.md`
 python main.py
 ```
 
+Run the old terminal recording flow:
+
+```bash
+python main.py --cli-record
+```
+
 Stop recording with:
 
 ```text
-Ctrl+C
+Stop in the GUI, or Ctrl+C in --cli-record mode.
 ```
 
 Record a specific screen:
@@ -108,17 +114,25 @@ Run live transcription/translation without recording files:
 python main.py --live-transcribe
 ```
 
-Transcribe an existing audio file:
+Transcribe an existing recording:
 
 ```bash
-python main.py --transcribe-file recordings/YYYY-MM-DD_HH-MM-SS/transcription.wav
+python main.py --transcribe-file recordings/YYYY-MM-DD_HH-MM-SS/meeting.mp4
+```
+
+Force a transcription language for a rerun:
+
+```bash
+python main.py --language en --transcribe-file recordings/YYYY-MM-DD_HH-MM-SS/meeting.mp4
 ```
 
 Create a summary from an existing meeting video:
 
 ```bash
-python main.py --summarize-video recordings/YYYY-MM-DD_HH-MM-SS/meeting.mkv
+python main.py --summarize-video recordings/YYYY-MM-DD_HH-MM-SS/meeting.mp4
 ```
+
+If `transcript.md` already exists next to the video, the summarizer reuses it and only rebuilds the debrief. Otherwise, it transcribes the provided meeting video directly. This keeps the transcript aligned with the mixed archive audio.
 
 ## Development
 
@@ -153,5 +167,4 @@ python -m ruff format --check .
 - Live transcription currently uses fixed-size chunks.
 - Speaker diarization is not implemented yet.
 - Translation is synchronous, so local model speed affects live latency.
-- Summary quality depends on the final `meeting.mkv` audio quality.
-
+- Summary quality depends on the mixed `meeting.mp4` audio quality and the selected Whisper language/model.

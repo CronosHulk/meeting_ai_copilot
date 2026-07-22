@@ -8,10 +8,11 @@
   "archive_system_volume": 0.8,
   "archive_mic_volume": 11.0,
   "transcriber": {
-    "model_size": "base",
+    "model_size": "small",
     "device": "cpu",
     "compute_type": "int8",
-    "language": "en"
+    "language": "auto",
+    "vad_filter": true
   },
   "live_transcription": {
     "chunk_seconds": 5
@@ -22,13 +23,13 @@
     "model": "gemma4:e2b",
     "base_url": "http://localhost:11434",
     "source_lang": "en",
-    "target_lang": "ru",
+    "target_lang": "uk",
     "timeout_seconds": 30
   },
   "summary": {
     "enabled": true,
     "model": "gemma4:e2b",
-    "language": "ru",
+    "language": "uk",
     "timeout_seconds": 120
   }
 }

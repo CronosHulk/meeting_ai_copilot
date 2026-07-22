@@ -1,26 +1,35 @@
+import json
 import subprocess
 from pathlib import Path
 
 
-def extract_mono_audio_for_stt(video_path: Path, audio_path: Path) -> None:
+def media_duration_seconds(path: Path) -> float:
     command = [
-        "ffmpeg",
-        "-y",
+        "ffprobe",
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "json",
         "-i",
-        str(video_path),
-        "-vn",
-        "-ac",
-        "1",
-        "-ar",
-        "16000",
-        "-c:a",
-        "pcm_s16le",
-        str(audio_path),
+        str(path),
     ]
 
-    subprocess.run(
-        command,
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    try:
+        result = subprocess.run(
+            command,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        data = json.loads(result.stdout)
+        return float(data.get("format", {}).get("duration", 0) or 0)
+    except (
+        FileNotFoundError,
+        subprocess.CalledProcessError,
+        json.JSONDecodeError,
+        TypeError,
+        ValueError,
+    ):
+        return 0

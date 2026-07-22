@@ -5,9 +5,23 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from urllib import error, request
 
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_ollama import ChatOllama
+
+LANGUAGE_NAMES = {
+    "auto": "auto-detected language",
+    "en": "English",
+    "uk": "Ukrainian",
+}
+
 
 @dataclass(frozen=True)
 class TranslationResult:
+    text: str
+
+
+@dataclass(frozen=True)
+class QuickAnswerResult:
     text: str
 
 
@@ -25,50 +39,56 @@ class OllamaTranslator:
         self.source_lang = source_lang
         self.target_lang = target_lang
         self.timeout_seconds = timeout_seconds
-
-    def translate_brief(self, text: str) -> TranslationResult:
-        payload = {
-            "model": self.model,
-            "stream": False,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are a live meeting assistant. "
-                        "Translate the user's English phrase into brief, natural Russian. "
-                        "Keep common IT terms in English when that is natural. "
-                        "Return only the Russian meaning. Do not explain your process."
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": (
-                        f"Source language: {self.source_lang}\n"
-                        f"Target language: {self.target_lang}\n"
-                        f"Phrase: {text}"
-                    ),
-                },
-            ],
-            "options": {
-                "temperature": 0,
-            },
-        }
-
-        data = json.dumps(payload).encode("utf-8")
-        http_request = request.Request(
-            f"{self.base_url}/api/chat",
-            data=data,
-            headers={"Content-Type": "application/json"},
-            method="POST",
+        self.llm = ChatOllama(
+            model=self.model,
+            base_url=self.base_url,
+            temperature=0,
+            timeout=self.timeout_seconds,
         )
 
-        with request.urlopen(http_request, timeout=self.timeout_seconds) as response:
-            response_payload = json.loads(response.read().decode("utf-8"))
+    def translate_brief(self, text: str) -> TranslationResult:
+        source_language = LANGUAGE_NAMES.get(self.source_lang, self.source_lang)
+        target_language = LANGUAGE_NAMES.get(self.target_lang, self.target_lang)
+        response = self.llm.invoke(
+            [
+                SystemMessage(
+                    content=(
+                        "You are a live meeting assistant. "
+                        f"Translate the user's phrase from {source_language} into brief, "
+                        f"natural {target_language}. Keep common IT terms in English when "
+                        "that is natural. Return only the translated meaning. "
+                        "Do not explain your process."
+                    )
+                ),
+                HumanMessage(content=text),
+            ]
+        )
 
-        message = response_payload.get("message", {})
-        translated_text = message.get("content", "").strip()
+        return TranslationResult(text=str(response.content).strip())
 
-        return TranslationResult(text=translated_text)
+    def answer_question_briefly(self, question: str, context: list[str]) -> QuickAnswerResult:
+        context_text = "\n".join(f"- {item}" for item in context)
+        response = self.llm.invoke(
+            [
+                SystemMessage(
+                    content=(
+                        "You are a concise interview copilot. "
+                        "Answer the latest question with dry practical facts only. "
+                        "Use a numbered list. No historical background, no intro, no outro. "
+                        "Prefer concrete steps, tradeoffs, definitions, and key facts."
+                    )
+                ),
+                HumanMessage(
+                    content=(
+                        "Recent meeting context:\n"
+                        f"{context_text}\n\n"
+                        f"Question to answer:\n{question}"
+                    )
+                ),
+            ]
+        )
+
+        return QuickAnswerResult(text=str(response.content).strip())
 
 
 class OllamaServer(AbstractContextManager["OllamaServer"]):

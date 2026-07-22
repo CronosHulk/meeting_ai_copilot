@@ -50,34 +50,17 @@ def build_archive_recording_command(
         "-c:v",
         "libx264",
         "-preset",
-        "ultrafast",
+        "veryfast",
         "-crf",
-        "23",
+        "28",
+        "-pix_fmt",
+        "yuv420p",
         "-c:a",
         "aac",
         "-b:a",
-        "192k",
-        str(output_path),
-    ]
-
-
-def build_transcription_audio_command(
-    output_path: Path,
-    system_audio_source: str,
-) -> list[str]:
-    return [
-        "ffmpeg",
-        "-y",
-        "-f",
-        "pulse",
-        "-i",
-        system_audio_source,
-        "-ac",
-        "1",
-        "-ar",
-        "16000",
-        "-c:a",
-        "pcm_s16le",
+        "128k",
+        "-movflags",
+        "+faststart",
         str(output_path),
     ]
 
